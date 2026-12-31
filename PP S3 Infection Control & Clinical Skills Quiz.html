@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PP S3: Infection Control & Clinical Skills Quiz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Smooth card transitions */
+    .fade-in {
+      animation: fadeIn 0.24s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Hide scrollbar for horizontal topic pill strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Compact Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+            S3
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold leading-tight text-slate-900">
+              PP S3: Infection Control &amp; Clinical Skills
+            </h1>
+            <p class="text-[11px] text-slate-500 font-medium">Untimed Self-Paced Practice</p>
+          </div>
+        </div>
+        <!-- Mobile Topic Filter Toggle (MCQ mode only) -->
+        <button id="toggleTopicsBtn" onclick="toggleTopicsBar()" class="sm:hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Topics
+        </button>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <nav class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto" aria-label="Quiz Mode">
+        <button id="tabMcq" onclick="switchMode('mcq')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-teal-700 shadow-sm">
+          MCQ Quiz
+        </button>
+        <button id="tabWritten" onclick="switchMode('written')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+          Written <span id="writtenCountBadge" class="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700">10</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Collapsible Topic Filter Pills (MCQ Mode) -->
+    <div id="topicsBar" class="hidden sm:block border-t border-slate-100 bg-slate-50/80">
+      <div class="max-w-3xl mx-auto px-4 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="topicPillsContainer">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-4 sm:py-6 flex flex-col">
+
+    <!-- ==================== MCQ QUIZ VIEW ==================== -->
+    <section id="mcqView" class="flex-1 flex flex-col">
+      <!-- Live Progress & Score Bar -->
+      <div id="mcqStatusBar" class="mb-4 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-700 mb-2">
+          <div class="flex items-center gap-2">
+            <span id="mcqProgressText">Question 1 of 70</span>
+            <span id="retryBadge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+              Retry Missed
+            </span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-teal-700">Score: <strong id="mcqScoreText">0</strong></span>
+            <span id="mcqTopicBadge" class="hidden sm:inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
+              Topic
+            </span>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="mcqProgressBar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 1%;"></div>
+        </div>
+      </div>
+
+      <!-- Active Question Card -->
+      <div id="mcqCard" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm fade-in">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="mcqMobileTopicBadge" class="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
+            HAI
+          </span>
+          <button onclick="restartCurrentQuiz()" class="text-xs font-medium text-slate-400 hover:text-slate-600 transition">
+            Reset
+          </button>
+        </div>
+
+        <h2 id="mcqQuestionText" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed mb-5">
+          Loading question...
+        </h2>
+
+        <!-- Option Buttons -->
+        <div id="mcqOptionsContainer" class="flex flex-col gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Feedback & Explanation Box (Hidden until user clicks an option) -->
+        <div id="mcqFeedbackBox" class="hidden mt-5 rounded-xl p-4 border fade-in">
+          <div class="flex items-center gap-2 font-bold text-sm mb-1.5" id="mcqFeedbackTitle">
+            <!-- Correct / Incorrect -->
+          </div>
+          <p id="mcqExplanationText" class="text-sm text-slate-700 leading-relaxed">
+            <!-- Explanation -->
+          </p>
+        </div>
+
+        <!-- Action Row -->
+        <div class="mt-5 flex items-center justify-between gap-3">
+          <button id="mcqPrevBtn" onclick="prevMcq()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Previous
+          </button>
+          <button id="mcqNextBtn" onclick="nextMcq()" class="hidden px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-sm transition active:scale-[0.98]">
+            Next Question →
+          </button>
+        </div>
+      </div>
+
+      <!-- Final Summary Screen (Hidden until quiz completes) -->
+      <div id="mcqSummaryCard" class="hidden bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm fade-in text-center">
+        <div id="summaryEmoji" class="w-16 h-16 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-3xl font-bold mb-4">
+          🎉
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1">Quiz Complete!</h2>
+        <p class="text-sm text-slate-500 mb-6" id="summarySubtitle">Here is your performance breakdown.</p>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+            <div class="text-xs text-slate-500 font-medium">Score</div>
+            <div class="text-xl font-extrabold text-slate-900" id="summaryScore">0/0</div>
+          </div>
+          <div class="bg-teal-50 rounded-xl p-3 border border-teal-100">
+            <div class="text-xs text-teal-700 font-medium">Accuracy</div>
+            <div class="text-xl font-extrabold text-teal-700" id="summaryPercent">0%</div>
+          </div>
+          <div class="bg-rose-50 rounded-xl p-3 border border-rose-100">
+            <div class="text-xs text-rose-700 font-medium">Missed</div>
+            <div class="text-xl font-extrabold text-rose-700" id="summaryMissedCount">0</div>
+          </div>
+        </div>
+
+        <!-- Weak Topics Breakdown -->
+        <div id="weakTopicsSection" class="text-left bg-slate-50 rounded-xl p-4 border border-slate-200 mb-6 max-w-lg mx-auto">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Topics to Review</h3>
+          <div id="weakTopicsList" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="retryMissedBtn" onclick="startRetryMissed()" class="hidden w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition">
+            Retry Missed Questions
+          </button>
+          <button onclick="restartCurrentQuiz()" class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-bold text-white bg-teal-600 hover:bg-teal-700 shadow-sm transition">
+            Restart Full Quiz
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== WRITTEN OSPE VIEW ==================== -->
+    <section id="writtenView" class="hidden flex-1 flex-col">
+      <!-- Written Progress Bar -->
+      <div class="mb-4 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-slate-700 mb-2">
+          <span id="writtenProgressText">Station 1 of 10</span>
+          <div class="flex items-center gap-3">
+            <span class="text-emerald-700">Got It: <strong id="writtenGotItCount">0</strong></span>
+            <span class="text-amber-700">Needs Review: <strong id="writtenReviewCount">0</strong></span>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="writtenProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%;"></div>
+        </div>
+      </div>
+
+      <!-- Written Station Filter -->
+      <div class="flex items-center gap-2 mb-4">
+        <button id="writtenFilterAll" onclick="setWrittenFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">
+          All Stations (10)
+        </button>
+        <button id="writtenFilterReview" onclick="setWrittenFilter('review')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
+          Needs Review (<span id="writtenReviewFilterCount">0</span>)
+        </button>
+      </div>
+
+      <!-- Written Station Card -->
+      <div id="writtenCard" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="writtenBadge" class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+            OSPE Station
+          </span>
+          <span id="writtenStatusPill" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full">
+            Status
+          </span>
+        </div>
+
+        <h2 id="writtenTitle" class="text-base sm:text-lg font-extrabold text-slate-900 mb-2">
+          Station Title
+        </h2>
+
+        <!-- Scenario / Photo Description Box -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Scenario / Visual Reference</div>
+          <p id="writtenScenario" class="text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <!-- Questions List -->
+        <div class="mb-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Questions</div>
+          <p id="writtenQuestions" class="text-sm sm:text-base font-medium text-slate-900 leading-relaxed whitespace-pre-line"></p>
+        </div>
+
+        <!-- Manual Typing Area -->
+        <div class="mb-4">
+          <label for="writtenTextarea" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+            Your Written Answer
+          </label>
+          <textarea
+            id="writtenTextarea"
+            rows="4"
+            placeholder="Type your answer here before revealing the model key..."
+            class="w-full rounded-xl border border-slate-300 p-3.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition resize-y"
+            oninput="saveWrittenDraft()"
+          ></textarea>
+        </div>
+
+        <!-- Reveal Answer Button -->
+        <div class="flex flex-wrap items-center gap-2.5 mb-4">
+          <button id="revealAnswerBtn" onclick="toggleWrittenAnswer()" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition">
+            Reveal Model Answer
+          </button>
+          <button onclick="clearWrittenDraft()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+            Clear Text
+          </button>
+        </div>
+
+        <!-- Model Answer Box (Hidden until revealed) -->
+        <div id="writtenAnswerBox" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-4 mb-4 fade-in">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1.5">Model Answer Key</div>
+          <p id="writtenModelAnswer" class="text-sm text-emerald-950 leading-relaxed whitespace-pre-line"></p>
+
+          <!-- Self-Check Buttons -->
+          <div class="mt-4 pt-3 border-t border-emerald-200/80 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-emerald-800 mr-1">Self-check:</span>
+            <button onclick="markWrittenStatus('gotit')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              ✓ Mark as Got It
+            </button>
+            <button onclick="markWrittenStatus('review')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 transition">
+              ↻ Needs Review
+            </button>
+          </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+          <button id="writtenPrevBtn" onclick="prevWritten()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Previous
+          </button>
+          <button id="writtenNextBtn" onclick="nextWritten()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            Next Station →
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty Filter State -->
+      <div id="writtenEmptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-sm">
+        <p class="text-base font-bold text-slate-800 mb-1">No stations marked for review yet!</p>
+        <p class="text-sm text-slate-500 mb-4">When you mark a station as "Needs Review," it will appear here.</p>
+        <button onclick="setWrittenFilter('all')" class="px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+          Show All Stations
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== MCQ QUESTION BANK ====================
+    const mcqData = [
+      // Section 1: HAI (20)
+      { topic: "HAI", q: "Most common type of Health care associated infection:", options: ["Surgical site infection", "Urinary tract infection", "Respiratory tract infection", "Blood stream infection"], correct: 1, exp: "Urinary tract infection (UTI) is the most common HAI per the course answer key (frequently linked to indwelling catheters)." },
+      { topic: "HAI", q: "Most common cause of UTI is:", options: ["Urinary tubes", "Urinary catheter", "Surgery", "IV lines"], correct: 1, exp: "Indwelling urinary catheters are the most common cause of healthcare-associated UTIs." },
+      { topic: "HAI", q: "In chain of infection, Catheters may be:", options: ["Reservoir", "Portal of exit", "Portal of entry", "A and C"], correct: 3, exp: "Catheters can serve as both a reservoir for colonizing organisms and a portal of entry into the body." },
+      { topic: "HAI", q: "Suspended air particles, respiratory droplets are ....., ..... modes of transmission of infection:", options: ["Direct, indirect", "Direct, direct", "Indirect, direct", "Indirect, indirect"], correct: 2, exp: "Suspended air particles (airborne) represent indirect transmission, while respiratory droplets spread over short distances represent direct transmission." },
+      { topic: "HAI", q: "Transfer infectious agent from reservoir to host in an extra step:", options: ["Direct transmission", "Chain of infection", "Health care associated infection", "Indirect transmission"], correct: 3, exp: "Indirect transmission involves an intermediate step (vehicle, vector, or airborne particle) between reservoir and host." },
+      { topic: "HAI", q: "Where infectious agent lives, grows, multiplies:", options: ["Reservoir", "Host", "Portal of exit", "Portal of entry"], correct: 0, exp: "The reservoir is the natural habitat where an infectious agent lives, grows, and multiplies." },
+      { topic: "HAI", q: "Which of the following factors can increase susceptibility to infection?", options: ["Good Nutrition", "Physical Activity", "Chronic diseases", "Oral hygiene"], correct: 2, exp: "Chronic diseases weaken host defenses and increase susceptibility, whereas good nutrition, exercise, and hygiene are protective." },
+      { topic: "HAI", q: "Chain of Infection includes all the following parts except:", options: ["Reservoir", "Portal of Entry", "Susceptible Host", "Control Measures"], correct: 3, exp: "Control measures are interventions used to break the chain, not a component of the chain itself." },
+      { topic: "HAI", q: "The primary purpose of infection control measures is to:", options: ["Eliminate all microorganisms", "Reduce infection rates", "Identify sources of infection", "Treat infections promptly"], correct: 1, exp: "Infection control aims to reduce infection rates and prevent transmission, rather than sterilizing everything." },
+      { topic: "HAI", q: "Healthcare-associated infections (HAIs) are defined as:", options: ["Infections present at admission", "Infections acquired in a healthcare setting", "Infections exclusive to hospital environments", "Community-acquired infections"], correct: 1, exp: "HAIs are infections patients acquire while receiving care in a healthcare setting that were not present or incubating at admission." },
+      { topic: "HAI", q: "Which infection type is associated with ventilators?", options: ["Surgical site infections", "Gastrointestinal infections", "Respiratory tract infections", "Urinary tract infections"], correct: 2, exp: "Ventilator-associated pneumonia (VAP) is a respiratory tract infection linked to mechanical ventilation." },
+      { topic: "HAI", q: "Which is NOT an example of transmission-based precautions?", options: ["Airborne precautions", "Standard precautions", "Droplet precautions", "Contact precautions"], correct: 1, exp: "Standard precautions apply to all patients at all times; Airborne, Droplet, and Contact are transmission-based precautions." },
+      { topic: "HAI", q: "The following are forms of respiratory HAI Except:", options: ["MRSA", "Bacteremia", "Pneumonia", "Candidiasis"], correct: 3, exp: "Per the course answer key, Candidiasis is the exception among the listed respiratory HAI forms." },
+      { topic: "HAI", q: "The commonest organism producing catheter associated urinary tract infections is:", options: ["MRSA", "Streptococcus", "E. Coli", "Candida"], correct: 2, exp: "Escherichia coli (E. coli) is the most common causative organism of CAUTIs." },
+      { topic: "HAI", q: "Sources of nosocomial infections could be:", options: ["Self-infection", "Cross-infection", "Environmental", "All of the above"], correct: 3, exp: "Nosocomial infections can originate from the patient's own flora (self), other patients/staff (cross), or the environment." },
+      { topic: "HAI", q: "Why is it a must to prevent HAI?", options: ["To increase morbidity and complications", "To prevent long hospital stay", "To increase cost of care", "None of the above"], correct: 1, exp: "Preventing HAIs reduces prolonged hospital stays, morbidity, and healthcare costs." },
+      { topic: "HAI", q: "Which of the following is NOT a healthcare-associated infection (HAI)?", options: ["Surgical-site infection (SSI)", "Ventilator-associated pneumonia (VAP)", "Catheter-associated urinary tract infection (CAUTI)", "Seasonal allergic rhinitis"], correct: 3, exp: "Seasonal allergic rhinitis is an allergic condition, not an infection acquired in healthcare." },
+      { topic: "HAI", q: "Which component of the \"Chain of Infection\" is represented by the patient's surgical incision?", options: ["Reservoir", "Portal of Entry", "Portal of Exit", "Infectious Agent"], correct: 1, exp: "A surgical incision breaks the skin barrier, acting as a portal of entry for pathogens." },
+      { topic: "HAI", q: "According to standard precautions, which body fluid from Mrs. Sara is considered potentially infectious?", options: ["Saliva", "Tears", "Urine in the catheter bag", "Sweat"], correct: 2, exp: "Urine is treated as a potentially infectious body fluid under standard precautions (sweat is excluded unless visibly bloody)." },
+      { topic: "HAI", q: "Based on the presentation, Mrs. Sara is most likely suffering from which type of HAI?", options: ["Ventilator-associated Pneumonia (VAP)", "Surgical Site Infection (SSI)", "Clostridium difficile infection", "Central line-associated Bloodstream Infection (CLABSI)"], correct: 1, exp: "Surgical Site Infection (SSI) is the correct answer per the course key." },
+
+      // Section 2: Standard Precautions (12)
+      { topic: "Standard Precautions", q: "Standard precautions apply to:", options: ["All patients, regardless of infection status", "Only patients with known infections", "Only in high-risk areas", "Pediatric patients"], correct: 0, exp: "Standard precautions are used for every patient at all times regardless of suspected or confirmed infection." },
+      { topic: "Standard Precautions", q: "Hand hygiene should be performed:", options: ["Only after patient contact", "Before and after patient contact", "Only when visibly soiled", "Every hour"], correct: 1, exp: "Hand hygiene is essential both before and after every patient contact to prevent cross-transmission." },
+      { topic: "Standard Precautions", q: "The recommended duration for handwashing with soap and water is:", options: ["10-15 seconds", "20-30 seconds", "40-60 seconds", "1-2 minutes"], correct: 2, exp: "WHO recommends 40–60 seconds for handwashing with soap and water." },
+      { topic: "Standard Precautions", q: "The recommended duration for handwashing with alcohol based hand rub is:", options: ["10-15 seconds", "20-30 seconds", "40-60 seconds", "1-2 minutes"], correct: 1, exp: "Alcohol-based hand rub should be rubbed for 20–30 seconds until dry." },
+      { topic: "Standard Precautions", q: "Which of the following is NOT a standard precaution?", options: ["Hand hygiene", "Using a negative-pressure room", "Respiratory hygiene/cough etiquette", "Safe injection practices"], correct: 1, exp: "Negative-pressure rooms (AIIR) are part of Airborne Precautions (transmission-based), not standard precautions." },
+      { topic: "Standard Precautions", q: "PPE selection is based on:", options: ["Risk assessment", "The type of infection", "Availability of supplies", "Physician's orders"], correct: 0, exp: "PPE choice depends on a risk assessment of anticipated exposure to blood, body fluids, or splashes." },
+      { topic: "Standard Precautions", q: "Alcohol-based hand rubs are:", options: ["Less effective than soap and water", "Effective when hands are not visibly soiled", "Ineffective for healthcare workers", "Only used in surgical settings"], correct: 1, exp: "Alcohol-based hand rubs are the preferred method when hands are not visibly soiled." },
+      { topic: "Standard Precautions", q: "Which statement about PPE is FALSE?", options: ["Gloves can be reused if cleaned", "Hand hygiene is required after removing gloves", "Respirators require fit testing", "Face shields must cover the entire face"], correct: 0, exp: "Disposable gloves are strictly single-use and must never be washed or reused." },
+      { topic: "Standard Precautions", q: "Sharps containers should be disposed of when they are:", options: ["Completely full", "Three-quarters full", "Half-full", "At any level"], correct: 1, exp: "Sharps containers must be closed and replaced at 3/4 (75%) full to prevent needlestick injuries from overfilling." },
+      { topic: "Standard Precautions", q: "All the following are true about airborne transmission Except:", options: ["N-95 mask is mandatory", "Patient placement should be in AIIR", "Tuberculosis and measles are examples of airborne infections", "Surgical mask is sufficient"], correct: 3, exp: "A surgical mask is NOT sufficient for airborne pathogens; a fit-tested N95 respirator is required." },
+      { topic: "Standard Precautions", q: "When handling soiled linen, healthcare workers should:", options: ["Minimize manipulation and wear appropriate PPE", "Store soiled and clean linen together", "Wash linen without PPE", "Shake the linen to remove debris"], correct: 0, exp: "Minimizing agitation/shaking prevents dispersing microorganisms into the air." },
+      { topic: "Standard Precautions", q: "According to WHO recommendations, which practice best prevents injection-related infections?", options: ["Using gloves for all injections", "Changing the needle only between patients", "Reusing multidose vials indefinitely", "One needle and one syringe for each injection"], correct: 3, exp: "WHO's core rule for safe injection is one needle, one syringe, only one time." },
+
+      // Section 3: Transmission-Based Precautions (7)
+      { topic: "Transmission-Based Precautions", q: "A key measure specific to contact precautions is:", options: ["Maintaining a distance of one meter", "Placing the patient in an AIIR", "Use of N95 respirator", "Wearing gown and gloves upon room entry"], correct: 3, exp: "Gown and gloves upon room entry prevent direct and indirect contact transmission." },
+      { topic: "Transmission-Based Precautions", q: "Which of the following is considered an example of a pathogen transmitted via Contact Precautions?", options: ["Influenza", "Tuberculosis", "MRSA", "Measles"], correct: 2, exp: "MRSA spreads primarily by direct or indirect contact." },
+      { topic: "Transmission-Based Precautions", q: "For a patient placed on Droplet Precautions, if a single room is not available, what is the required spatial separation from others?", options: ["At least 0.5 meter", "Distance > ~1 meter", "At least 2 meters", "No distance requirement is needed"], correct: 1, exp: "Droplets travel short distances, so > ~1 meter spatial separation is required." },
+      { topic: "Transmission-Based Precautions", q: "Which type of room pressure is specifically required for patients requiring Airborne Precautions?", options: ["Positive pressure room", "Neutral pressure room", "Negative pressure room (AIIR)", "Any standard hospital room"], correct: 2, exp: "Negative pressure keeps contaminated air inside the Airborne Infection Isolation Room (AIIR)." },
+      { topic: "Transmission-Based Precautions", q: "What type of respirator is recommended for healthcare workers entering the room of a patient on Airborne Precautions?", options: ["Simple surgical mask", "Cloth mask", "Fit-tested N95 or higher respirator", "No mask is required"], correct: 2, exp: "A fit-tested N95 or higher respirator filters tiny airborne droplet nuclei." },
+      { topic: "Transmission-Based Precautions", q: "Which of the following diseases is transmitted via the airborne route and requires Airborne Precautions?", options: ["Pertussis", "Influenza", "C. difficile", "Tuberculosis (TB)"], correct: 3, exp: "TB is transmitted via airborne droplet nuclei; pertussis/influenza are droplet, and C. difficile is contact." },
+      { topic: "Transmission-Based Precautions", q: "All the following are true regarding Droplet Precautions measures Except:", options: ["Put a mask on the patient for source control", "Place the patient in a positive pressure room", "Use a single room if possible, or maintain a distance > ~1 meter", "Instruct the patient to wear a mask if transport is necessary"], correct: 1, exp: "Positive pressure rooms are for immunocompromised patients (protective isolation), not droplet precautions." },
+
+      // Section 4: Invasive Procedures & Lab Safety (9)
+      { topic: "Invasive Procedures", q: "What is asepsis?", options: ["A condition where no living disease-causing microorganisms are present", "Microorganisms are present but inactive", "Only bacteria are present", "Only viruses are present"], correct: 0, exp: "Asepsis is the absence of living disease-causing microorganisms." },
+      { topic: "Invasive Procedures", q: "Which of the following is an example of medical asepsis?", options: ["Taking blood pressures", "Performing surgery", "Placing central lines", "Inserting thoracic lines"], correct: 0, exp: "Taking blood pressure is a clean (medical asepsis) procedure; the others are sterile (surgical asepsis)." },
+      { topic: "Invasive Procedures", q: "What is the first step in assessing risk in the laboratory?", options: ["Plan to minimize the risk", "Identify the risk", "Evaluate the risk", "Ignore the risk"], correct: 1, exp: "You must first identify the hazard/risk before evaluating and controlling it." },
+      { topic: "Invasive Procedures", q: "Which of the following is a physical hazard in the laboratory?", options: ["Needles", "Acids", "Clinical samples", "Recombinant DNA"], correct: 0, exp: "Needles and sharps are physical hazards; acids are chemical, and samples/DNA are biological." },
+      { topic: "Invasive Procedures", q: "Which of the following is NOT considered a key part?", options: ["Needles", "IV line connection", "Content of sterile package", "Closed wounds"], correct: 3, exp: "Key parts are sterile items/connections that contact patients or fluids; closed wounds are not a key part." },
+      { topic: "Invasive Procedures", q: "If a sharp injury occurs, the first immediate action is:", options: ["Apply antiseptic", "Report to supervisor", "Start post-exposure prophylaxis", "Wash with soap and water"], correct: 3, exp: "Immediately wash the wound with running water and soap without squeezing or scrubbing." },
+      { topic: "Invasive Procedures", q: "Preferred Alcohol concentration to be used for safe injection is:", options: ["10%", "60:70%", "90%", "30:40%"], correct: 1, exp: "60–70% alcohol is optimal for disinfection and skin preparation before injections." },
+      { topic: "Invasive Procedures", q: "A biological safety cabinet is used to:", options: ["Contain infectious aerosols and splashes", "Replace PPE", "Store chemicals", "Sterilize instruments"], correct: 0, exp: "BSCs are engineering controls that contain infectious aerosols and splashes." },
+      { topic: "Invasive Procedures", q: "Pediatric intramuscular injection sites include:", options: ["Ventrogluteal site", "Rectus abdominal site", "Deltoid region", "Outer middle third of vastus lateralis muscle"], correct: 3, exp: "The outer middle third of the vastus lateralis is the safest IM site in pediatrics." },
+
+      // Section 5: IV Injection, Cannulation & Venipuncture (6)
+      { topic: "IV Injection & Cannulation", q: "What is extravasation in the context of IV injections?", options: ["Leakage of fluids into surrounding tissues", "Rapid medication absorption", "Injection of air into the bloodstream", "Formation of a blood clot"], correct: 0, exp: "Extravasation occurs when IV fluid or medication leaks out of the vein into surrounding tissue." },
+      { topic: "IV Injection & Cannulation", q: "Which vein is most preferred for peripheral cannulation and venipuncture?", options: ["Cephalic vein", "Basilic vein", "Median cubital vein", "Femoral vein"], correct: 2, exp: "The median cubital vein is large, superficial, well-anchored, and less painful." },
+      { topic: "IV Injection & Cannulation", q: "What is the ideal angle for inserting a needle/cannula during peripheral IV access?", options: ["90 degrees", "45 degrees", "15-30 degrees", "0 degrees"], correct: 2, exp: "A 15–30 degree angle allows smooth entry into superficial peripheral veins." },
+      { topic: "IV Injection & Cannulation", q: "What is the maximum recommended duration before a peripheral cannula should be replaced?", options: ["24 hours", "48 hours", "72-96 hours", "1 week"], correct: 2, exp: "Replacing peripheral cannulas every 72–96 hours reduces the risk of phlebitis and infection." },
+      { topic: "IV Injection & Cannulation", q: "What should be done immediately if an air embolism is suspected during cannulation?", options: ["Administer antibiotics", "Apply pressure to the site", "Position the patient left lateral decubitus and seek immediate medical attention", "Change the cannula"], correct: 2, exp: "Left lateral decubitus traps air in the right atrium/ventricle and prevents it from entering the pulmonary artery." },
+      { topic: "Venipuncture", q: "What type of tube should be used for coagulation tests?", options: ["EDTA tube", "Serum separator tube", "Light-blue top tube", "Gray top tube"], correct: 2, exp: "Light-blue top tubes contain sodium citrate, required for coagulation testing." },
+
+      // Section 6: Nebulization, O2 Therapy & ICU (6)
+      { topic: "Nebulization & O2 Therapy", q: "Which type of nebulizer uses high-frequency sound waves to create an aerosol?", options: ["Jet nebulizer", "Mesh nebulizer", "Ultrasonic nebulizer", "Vibrating nebulizer"], correct: 2, exp: "Ultrasonic nebulizers use high-frequency vibrations/sound waves to turn liquid medication into a fine mist." },
+      { topic: "Nebulization & O2 Therapy", q: "Why should patients rinse their mouth after using corticosteroid inhalers?", options: ["To enhance medication absorption", "To cool down the throat", "To improve taste", "To prevent oral thrush"], correct: 3, exp: "Rinsing removes residual corticosteroid in the mouth, preventing fungal oral thrush (candidiasis)." },
+      { topic: "Nebulization & O2 Therapy", q: "Which oxygen delivery device provides precise control over oxygen concentration, such as in COPD patients?", options: ["Non-Rebreather Mask", "Simple Face Mask", "Venturi Mask", "Nasal Cannula"], correct: 2, exp: "Venturi masks use color-coded adapters to deliver exact FiO2 concentrations." },
+      { topic: "Nebulization & O2 Therapy", q: "What is the recommended oxygen flow rate for a Nasal Cannula?", options: ["1-6 L/min", "10-15 L/min", "6-10 L/min", "20-30 L/min"], correct: 0, exp: "Nasal cannulas deliver 24–44% FiO2 at flow rates of 1–6 L/min." },
+      { topic: "ICU", q: "Which is a key strategy for preventing Ventilator-Associated Pneumonia (VAP)?", options: ["Frequent sedation", "Elevating the head of the bed", "Avoiding oral care", "Using non-invasive ventilation only"], correct: 1, exp: "Elevating the head of the bed (30–45°) reduces aspiration risk and VAP incidence." },
+      { topic: "ICU", q: "What is the preferred method for feeding critically ill patients to maintain gut function?", options: ["Parenteral nutrition", "Enteral nutrition", "Intravenous fluids only", "Solid food intake when possible"], correct: 1, exp: "Enteral nutrition preserves gut mucosa integrity and reduces infection risk compared to parenteral nutrition." },
+
+      // Section 7: Cold/High Altitude, Wounds, Burns, Shock, Sutures & OR Ergonomics (9)
+      { topic: "Cold & High Altitude", q: "What is the core temperature threshold for the diagnosis of hypothermia?", options: ["Below 40°C", "Below 35°C", "Below 30°C", "Below 25°C"], correct: 1, exp: "Hypothermia is defined as a core body temperature below 35°C." },
+      { topic: "Cold & High Altitude", q: "In the management of high-altitude cerebral edema (HACE), what is the first priority?", options: ["Administering diuretics", "Rapid descent to a lower altitude", "Administering acetazolamide", "Anti-nausea medications"], correct: 1, exp: "Immediate rapid descent (plus oxygen) is the top priority to prevent fatal brain herniation." },
+      { topic: "Wounds & Burns", q: "Degree of burns characterized by blebs and blisters:", options: ["1st degree", "2nd degree", "3rd degree", "4th degree"], correct: 1, exp: "Second-degree (partial-thickness) burns cause redness, severe pain, and blister formation." },
+      { topic: "Hemorrhage & Shock", q: "Urine output in hypovolemic shock is less than:", options: ["8 cc/kg/hr", "20 cc/kg/hr", "0.5 cc/kg/hr", "5 cc/kg/hr"], correct: 2, exp: "Urine output < 0.5 ml/kg/hr indicates severe hypovolemia and inadequate renal perfusion." },
+      { topic: "Hemorrhage & Shock", q: "What is the first-line treatment for anaphylactic shock?", options: ["Antihistamines", "Corticosteroids", "Epinephrine", "Oxygen therapy"], correct: 2, exp: "Epinephrine (adrenaline) IM is the immediate first-line lifesaving treatment for anaphylaxis." },
+      { topic: "Sutures & NG Tube", q: "What is the maximum recommended dosage of lidocaine with adrenaline for a healthy adult?", options: ["3 mg/kg", "5 mg/kg", "7 mg/kg", "9 mg/kg"], correct: 2, exp: "Adrenaline causes vasoconstriction, slowing absorption and allowing up to 7 mg/kg (vs 3–5 mg/kg plain)." },
+      { topic: "Sutures & NG Tube", q: "The patient appears cyanotic during NG insertion; this means that:", options: ["Tube caliber is too big", "Tube is twisted in the nose", "Tube is introduced in the airway", "Tube is obstructed with food"], correct: 2, exp: "Cyanosis/coughing indicates inadvertent tracheal placement; remove the tube immediately." },
+      { topic: "OR Ergonomics", q: "During surgical scrubbing, hands should be kept:", options: ["Above the elbows", "At waist level", "Below the elbows", "At shoulder level"], correct: 0, exp: "Keeping hands above elbows ensures water runs downward toward the less clean elbows." },
+      { topic: "OR Ergonomics", q: "After gowning and gloving, the scrubbed person should keep hands:", options: ["Behind the back", "At the sides", "Below waist level", "Above waist level and in front"], correct: 3, exp: "The sterile field on the gown extends from chest to waist level in front; hands must stay in sight above the waist." }
+    ];
+
+    // ==================== WRITTEN OSPE STATIONS ====================
+    const writtenData = [
+      {
+        id: 1,
+        badge: "Infection Control • Station 1",
+        title: "Biological Safety Cabinet (BSC)",
+        scenario: "Photo shows a stainless steel enclosed laboratory hood (BSC).",
+        questions: "Q1: Identify this equipment.\nQ2: Classify it as engineering or administrative control.\nQ3: Which two hazards does it contain?\nQ4: For which type of organism is it recommended?",
+        answer: "A1: Biological Safety Cabinet (BSC).\nA2: Engineering control.\nA3: Infectious aerosols and splashes.\nA4: Highly contagious organisms."
+      },
+      {
+        id: 2,
+        badge: "Infection Control • Station 2",
+        title: "Emergency Eyewash Station",
+        scenario: "A laboratory worker accidentally splashes a chemical into the eye. Photo shows dual-nozzle wall-mounted eyewash basin.",
+        questions: "Q1: Identify the equipment.\nQ2: Describe immediate first-aid.\nQ3: When may water be unsuitable?\nQ4: Name the document providing chemical safety info.",
+        answer: "A1: Emergency eyewash station.\nA2: Immediately irrigate eyes with generous water.\nA3: If the chemical reacts unfavorably with water.\nA4: MSDS (Material Safety Data Sheet)."
+      },
+      {
+        id: 3,
+        badge: "Infection Control • Station 4",
+        title: "Prohibited Lab Behaviors",
+        scenario: "Photo shows a lab worker wearing goggles and lab coat eating a sandwich next to test tubes and a petri dish.",
+        questions: "Q1: Identify the prohibited behavior.\nQ2: List 3 other unpermitted lab practices.\nQ3: What device replaces mouth pipetting?",
+        answer: "A1: Eating in the laboratory.\nA2: Any 3: drinking, storing food/drinks, smoking, handling contact lenses.\nA3: Mechanical pipetting device."
+      },
+      {
+        id: 4,
+        badge: "Infection Control • Station 7",
+        title: "Gloves & Mobile Phone",
+        scenario: "Lab worker is wearing gloves while holding a mobile phone to her ear next to blood tubes.",
+        questions: "Q1: Identify the error.\nQ2: Name 2 other items/areas not to touch with gloves.\nQ3: What must be done after glove removal?\nQ4: What to do with the lab coat before exiting?",
+        answer: "A1: Touching a mobile phone with gloves on.\nA2: Pens and face.\nA3: Wash hands.\nA4: Remove laboratory coat."
+      },
+      {
+        id: 5,
+        badge: "Infection Control • Station 9",
+        title: "Sharps Container & Waste Segregation",
+        scenario: "Photo shows a rigid biohazard sharps container.",
+        questions: "Q1: Identify the container.\nQ2: Correct receptacle for (a) non-contaminated non-sharp waste, (b) used needle, (c) contaminated non-sharp waste.\nQ3: General rule regarding needle recapping.",
+        answer: "A1: Sharps container.\nA2: (a) Regular trash, (b) Sharps container, (c) Biohazard bag.\nA3: No needle recapping."
+      },
+      {
+        id: 6,
+        badge: "Infection Control • Station 12",
+        title: "Needlestick Injury",
+        scenario: "Photo shows a tiny blood droplet on a fingertip from a needlestick injury.",
+        questions: "Q1: State 2 immediate wound-care measures.\nQ2: Mention 1 action to avoid.\nQ3: Which unit receives the report?\nQ4: Subsequent management depends on assessment of what?",
+        answer: "A1: Wash with running water and plenty of soap; encourage gentle bleeding under running water.\nA2: Hard squeezing, scrubbing, or sucking.\nA3: Infection control unit.\nA4: Source of the sharps injury."
+      },
+      {
+        id: 7,
+        badge: "Infection Control • PPE & Waste",
+        title: "PPE Sequence & Color-Coded Waste",
+        scenario: "CDC sequence chart for putting on PPE & 4-bin waste segregation chart (Yellow, Red, White, Black).",
+        questions: "Q1: What is the FIRST and LAST item to put on?\nQ2: Identify waste placed in Yellow, Red, White, and Black bins.\nQ3: At what fill level must the white sharps container be discarded?",
+        answer: "A1: First: Gown. Last: Gloves.\nA2: Yellow: infectious/biological waste; Red: contaminated plastic (gloves, IV tubing); White: sharps; Black: general non-infectious waste.\nA3: Three-quarters (3/4) full."
+      },
+      {
+        id: 8,
+        badge: "Clinical Skills • Oxygen Therapy",
+        title: "Oxygen Delivery Devices",
+        scenario: "Photos show (a) Simple face mask, (b) Nasal cannula, and (c) Non-rebreather mask with reservoir bag.",
+        questions: "Q1: State typical flow rate and FiO2 for Simple face mask.\nQ2: State flow rate and FiO2 for Nasal cannula.\nQ3: State flow rate, FiO2, and 2 features of Non-rebreather mask.",
+        answer: "A1: 5–10 L/min; ~40–60% FiO2.\nA2: 1–6 L/min; ~24–44% FiO2.\nA3: 10–15 L/min; ~80–100% FiO2; features: reservoir bag + one-way valves."
+      },
+      {
+        id: 9,
+        badge: "Clinical Skills • High Altitude",
+        title: "High-Altitude Illnesses (HAPE & HACE)",
+        scenario: "Climbers at high altitude developing (a) breathlessness, cough, cyanosis, and (b) severe headache, confusion, ataxia.",
+        questions: "Q1: Name both conditions.\nQ2: List 3 immediate care measures for HAPE.\nQ3: What is the first priority for HACE?",
+        answer: "A1: (a) High-altitude pulmonary edema (HAPE); (b) High-altitude cerebral edema (HACE).\nA2: Immediate descent, supplemental oxygen, rest.\nA3: Rapid descent (and supplemental oxygen)."
+      },
+      {
+        id: 10,
+        badge: "Clinical Skills • Cold Injury",
+        title: "Frostbite",
+        scenario: "Photo shows fingers with frostbite blisters/bullae.",
+        questions: "Q1: State 2 advanced symptoms of frostbite.\nQ2: Describe immediate care and medical treatment.",
+        answer: "A1: Pale/bluish, hard, waxy skin; blisters/bullae; necrosis/gangrene in severe cases.\nA2: Gradual rewarming with body heat or warm (not hot) water; analgesics, infection assessment, surgical intervention for necrosis."
+      }
+    ];
+
+    // ==================== APP STATE ====================
+    const allTopics = [
+      "All Topics",
+      "HAI",
+      "Standard Precautions",
+      "Transmission-Based Precautions",
+      "Invasive Procedures",
+      "IV Injection & Cannulation",
+      "Venipuncture",
+      "Nebulization & O2 Therapy",
+      "ICU",
+      "Cold & High Altitude",
+      "Wounds & Burns",
+      "Hemorrhage & Shock",
+      "Sutures & NG Tube",
+      "OR Ergonomics"
+    ];
+
+    let activeMode = "mcq";
+    let selectedTopic = "All Topics";
+    let quizQueue = [...mcqData];
+    let currentIndex = 0;
+    let answers = {}; // key: index in quizQueue -> selected option index
+    let isRetryMode = false;
+
+    // Written state
+    let writtenFilter = "all"; // 'all' | 'review'
+    let writtenIndex = 0;
+    let writtenDrafts = {}; // id -> string
+    let writtenStatus = {}; // id -> 'gotit' | 'review'
+    let writtenAnswerVisible = false;
+
+    // ==================== INIT ====================
+    function init() {
+      renderTopicPills();
+      document.getElementById("writtenCountBadge").textContent = writtenData.length;
+      renderMcq();
+      updateWrittenCounters();
+    }
+
+    // ==================== MODE SWITCHING ====================
+    function switchMode(mode) {
+      activeMode = mode;
+      const tabMcq = document.getElementById("tabMcq");
+      const tabWritten = document.getElementById("tabWritten");
+      const mcqView = document.getElementById("mcqView");
+      const writtenView = document.getElementById("writtenView");
+      const topicsBar = document.getElementById("topicsBar");
+      const toggleTopicsBtn = document.getElementById("toggleTopicsBtn");
+
+      if (mode === "mcq") {
+        tabMcq.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-teal-700 shadow-sm";
+        tabWritten.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+        mcqView.classList.remove("hidden");
+        writtenView.classList.add("hidden");
+        topicsBar.classList.add("sm:block");
+        toggleTopicsBtn.classList.remove("hidden");
+      } else {
+        tabWritten.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-indigo-700 shadow-sm";
+        tabMcq.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900";
+        writtenView.classList.remove("hidden");
+        mcqView.classList.add("hidden");
+        topicsBar.classList.remove("sm:block");
+        topicsBar.classList.add("hidden");
+        toggleTopicsBtn.classList.add("hidden");
+        renderWritten();
+      }
+    }
+
+    function toggleTopicsBar() {
+      const bar = document.getElementById("topicsBar");
+      bar.classList.toggle("hidden");
+    }
+
+    // ==================== TOPIC PILLS ====================
+    function renderTopicPills() {
+      const container = document.getElementById("topicPillsContainer");
+      container.innerHTML = "";
+      allTopics.forEach(topic => {
+        const count = topic === "All Topics" ? mcqData.length : mcqData.filter(q => q.topic === topic).length;
+        const btn = document.createElement("button");
+        const isActive = selectedTopic === topic && !isRetryMode;
+        btn.className = `whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold transition border ${
+          isActive
+            ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+        }`;
+        btn.textContent = `${topic} (${count})`;
+        btn.onclick = () => selectTopic(topic);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectTopic(topic) {
+      selectedTopic = topic;
+      isRetryMode = false;
+      quizQueue = topic === "All Topics" ? [...mcqData] : mcqData.filter(q => q.topic === topic);
+      currentIndex = 0;
+      answers = {};
+      document.getElementById("mcqSummaryCard").classList.add("hidden");
+      document.getElementById("mcqCard").classList.remove("hidden");
+      document.getElementById("mcqStatusBar").classList.remove("hidden");
+      renderTopicPills();
+      renderMcq();
+    }
+
+    // ==================== MCQ RENDER & INTERACTION ====================
+    function computeScore() {
+      let score = 0;
+      quizQueue.forEach((q, idx) => {
+        if (answers[idx] === q.correct) score++;
+      });
+      return score;
+    }
+
+    function renderMcq() {
+      const q = quizQueue[currentIndex];
+      if (!q) return;
+
+      const total = quizQueue.length;
+      const score = computeScore();
+      const progressPct = ((currentIndex + 1) / total) * 100;
+
+      document.getElementById("mcqProgressText").textContent = `Question ${currentIndex + 1} of ${total}`;
+      document.getElementById("mcqScoreText").textContent = `${score}`;
+      document.getElementById("mcqProgressBar").style.width = `${progressPct}%`;
+      document.getElementById("mcqTopicBadge").textContent = q.topic;
+      document.getElementById("mcqMobileTopicBadge").textContent = q.topic;
+      document.getElementById("retryBadge").classList.toggle("hidden", !isRetryMode);
+
+      document.getElementById("mcqQuestionText").textContent = q.q;
+
+      const optionsContainer = document.getElementById("mcqOptionsContainer");
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      const userChoice = answers[currentIndex];
+      const hasAnswered = userChoice !== undefined;
+
+      q.options.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        btn.disabled = hasAnswered;
+
+        let baseClass = "w-full text-left flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border-2 transition text-sm sm:text-base font-medium leading-snug ";
+        let badgeClass = "w-7 h-7 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold ";
+
+        if (!hasAnswered) {
+          baseClass += "border-slate-200 bg-white hover:border-teal-400 hover:bg-teal-50/40 active:scale-[0.99] cursor-pointer";
+          badgeClass += "bg-slate-100 text-slate-700";
+        } else {
+          if (i === q.correct) {
+            baseClass += "border-emerald-500 bg-emerald-50 text-emerald-950";
+            badgeClass += "bg-emerald-600 text-white";
+          } else if (i === userChoice && i !== q.correct) {
+            baseClass += "border-rose-500 bg-rose-50 text-rose-950";
+            badgeClass += "bg-rose-600 text-white";
+          } else {
+            baseClass += "border-slate-100 bg-slate-50 text-slate-400";
+            badgeClass += "bg-slate-200/70 text-slate-400";
+          }
+        }
+
+        btn.className = baseClass;
+        btn.innerHTML = `
+          <span class="${badgeClass}">${letters[i]}</span>
+          <span class="pt-0.5">${optText}</span>
+        `;
+
+        if (!hasAnswered) {
+          btn.onclick = () => selectOption(i);
+        }
+        optionsContainer.appendChild(btn);
+      });
+
+      // Feedback box (strictly hidden until answered)
+      const feedbackBox = document.getElementById("mcqFeedbackBox");
+      const feedbackTitle = document.getElementById("mcqFeedbackTitle");
+      const explanationText = document.getElementById("mcqExplanationText");
+      const nextBtn = document.getElementById("mcqNextBtn");
+      const prevBtn = document.getElementById("mcqPrevBtn");
+
+      prevBtn.disabled = currentIndex === 0;
+
+      if (hasAnswered) {
+        const isCorrect = userChoice === q.correct;
+        feedbackBox.classList.remove("hidden", "bg-emerald-50", "border-emerald-200", "bg-rose-50", "border-rose-200");
+        if (isCorrect) {
+          feedbackBox.classList.add("bg-emerald-50", "border-emerald-200");
+          feedbackTitle.className = "flex items-center gap-2 font-bold text-sm mb-1.5 text-emerald-700";
+          feedbackTitle.textContent = "✓ Correct!";
+        } else {
+          feedbackBox.classList.add("bg-rose-50", "border-rose-200");
+          feedbackTitle.className = "flex items-center gap-2 font-bold text-sm mb-1.5 text-rose-700";
+          feedbackTitle.textContent = `✕ Incorrect — Correct answer is ${letters[q.correct]}`;
+        }
+        explanationText.textContent = q.exp;
+        nextBtn.classList.remove("hidden");
+        nextBtn.textContent = currentIndex === total - 1 ? "View Summary →" : "Next Question →";
+      } else {
+        feedbackBox.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+      }
+
+      // Trigger subtle fade
+      const card = document.getElementById("mcqCard");
+      card.classList.remove("fade-in");
+      void card.offsetWidth;
+      card.classList.add("fade-in");
+    }
+
+    function selectOption(optIndex) {
+      if (answers[currentIndex] !== undefined) return;
+      answers[currentIndex] = optIndex;
+      renderMcq();
+    }
+
+    function prevMcq() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderMcq();
+      }
+    }
+
+    function nextMcq() {
+      if (currentIndex < quizQueue.length - 1) {
+        currentIndex++;
+        renderMcq();
+      } else {
+        showSummary();
+      }
+    }
+
+    function showSummary() {
+      document.getElementById("mcqCard").classList.add("hidden");
+      document.getElementById("mcqStatusBar").classList.add("hidden");
+      const summaryCard = document.getElementById("mcqSummaryCard");
+      summaryCard.classList.remove("hidden");
+
+      const total = quizQueue.length;
+      const score = computeScore();
+      const missed = total - score;
+      const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+
+      document.getElementById("summaryScore").textContent = `${score}/${total}`;
+      document.getElementById("summaryPercent").textContent = `${pct}%`;
+      document.getElementById("summaryMissedCount").textContent = `${missed}`;
+      document.getElementById("summaryEmoji").textContent = pct >= 80 ? "🏆" : pct >= 60 ? "👍" : "📚";
+      document.getElementById("summarySubtitle").textContent =
+        pct >= 80 ? "Excellent mastery of Infection Control & Clinical Skills!" :
+        pct >= 60 ? "Good effort! Review the highlighted weak topics below." :
+        "Keep practicing! Use the retry button to master missed questions.";
+
+      // Calculate weak topics
+      const topicStats = {};
+      quizQueue.forEach((q, idx) => {
+        if (!topicStats[q.topic]) topicStats[q.topic] = { missed: 0, total: 0 };
+        topicStats[q.topic].total++;
+        if (answers[idx] !== q.correct) topicStats[q.topic].missed++;
+      });
+
+      const weakList = document.getElementById("weakTopicsList");
+      weakList.innerHTML = "";
+      const weakEntries = Object.entries(topicStats).filter(([, st]) => st.missed > 0).sort((a, b) => b[1].missed - a[1].missed);
+
+      if (weakEntries.length === 0) {
+        weakList.innerHTML = `<p class="text-sm font-semibold text-emerald-700">Perfect score — no weak topics in this session!</p>`;
+      } else {
+        weakEntries.forEach(([topic, st]) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between text-sm bg-white px-3 py-2 rounded-lg border border-slate-200";
+          row.innerHTML = `
+            <span class="font-semibold text-slate-800">${topic}</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${st.missed} missed / ${st.total}</span>
+          `;
+          weakList.appendChild(row);
+        });
+      }
+
+      document.getElementById("retryMissedBtn").classList.toggle("hidden", missed === 0);
+    }
+
+    function startRetryMissed() {
+      const missedQuestions = quizQueue.filter((q, idx) => answers[idx] !== q.correct);
+      if (missedQuestions.length === 0) return;
+      quizQueue = missedQuestions;
+      isRetryMode = true;
+      currentIndex = 0;
+      answers = {};
+      document.getElementById("mcqSummaryCard").classList.add("hidden");
+      document.getElementById("mcqCard").classList.remove("hidden");
+      document.getElementById("mcqStatusBar").classList.remove("hidden");
+      renderTopicPills();
+      renderMcq();
+    }
+
+    function restartCurrentQuiz() {
+      isRetryMode = false;
+      quizQueue = selectedTopic === "All Topics" ? [...mcqData] : mcqData.filter(q => q.topic === selectedTopic);
+      currentIndex = 0;
+      answers = {};
+      document.getElementById("mcqSummaryCard").classList.add("hidden");
+      document.getElementById("mcqCard").classList.remove("hidden");
+      document.getElementById("mcqStatusBar").classList.remove("hidden");
+      renderTopicPills();
+      renderMcq();
+    }
+
+    // ==================== WRITTEN OSPE MODE ====================
+    function getFilteredWritten() {
+      if (writtenFilter === "review") {
+        return writtenData.filter(item => writtenStatus[item.id] === "review");
+      }
+      return writtenData;
+    }
+
+    function setWrittenFilter(filter) {
+      writtenFilter = filter;
+      writtenIndex = 0;
+      writtenAnswerVisible = false;
+
+      const btnAll = document.getElementById("writtenFilterAll");
+      const btnRev = document.getElementById("writtenFilterReview");
+      if (filter === "all") {
+        btnAll.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition";
+        btnRev.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition";
+      } else {
+        btnRev.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-white transition";
+        btnAll.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition";
+      }
+      renderWritten();
+    }
+
+    function updateWrittenCounters() {
+      const gotIt = Object.values(writtenStatus).filter(v => v === "gotit").length;
+      const review = Object.values(writtenStatus).filter(v => v === "review").length;
+      document.getElementById("writtenGotItCount").textContent = gotIt;
+      document.getElementById("writtenReviewCount").textContent = review;
+      document.getElementById("writtenReviewFilterCount").textContent = review;
+    }
+
+    function renderWritten() {
+      const list = getFilteredWritten();
+      const card = document.getElementById("writtenCard");
+      const empty = document.getElementById("writtenEmptyState");
+
+      if (list.length === 0) {
+        card.classList.add("hidden");
+        empty.classList.remove("hidden");
+        document.getElementById("writtenProgressText").textContent = "0 of 0";
+        document.getElementById("writtenProgressBar").style.width = "0%";
+        return;
+      }
+
+      empty.classList.add("hidden");
+      card.classList.remove("hidden");
+      if (writtenIndex >= list.length) writtenIndex = 0;
+
+      const item = list[writtenIndex];
+      document.getElementById("writtenProgressText").textContent = `Station ${writtenIndex + 1} of ${list.length}`;
+      document.getElementById("writtenProgressBar").style.width = `${((writtenIndex + 1) / list.length) * 100}%`;
+
+      document.getElementById("writtenBadge").textContent = item.badge;
+      document.getElementById("writtenTitle").textContent = item.title;
+      document.getElementById("writtenScenario").textContent = item.scenario;
+      document.getElementById("writtenQuestions").textContent = item.questions;
+      document.getElementById("writtenModelAnswer").textContent = item.answer;
+      document.getElementById("writtenTextarea").value = writtenDrafts[item.id] || "";
+
+      const statusPill = document.getElementById("writtenStatusPill");
+      const st = writtenStatus[item.id];
+      if (st === "gotit") {
+        statusPill.className = "inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800";
+        statusPill.textContent = "✓ Got It";
+      } else if (st === "review") {
+        statusPill.className = "inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800";
+        statusPill.textContent = "↻ Needs Review";
+      } else {
+        statusPill.className = "hidden";
+      }
+
+      const answerBox = document.getElementById("writtenAnswerBox");
+      const revealBtn = document.getElementById("revealAnswerBtn");
+      if (writtenAnswerVisible) {
+        answerBox.classList.remove("hidden");
+        revealBtn.textContent = "Hide Model Answer";
+      } else {
+        answerBox.classList.add("hidden");
+        revealBtn.textContent = "Reveal Model Answer";
+      }
+
+      document.getElementById("writtenPrevBtn").disabled = writtenIndex === 0;
+      document.getElementById("writtenNextBtn").disabled = writtenIndex === list.length - 1;
+    }
+
+    function saveWrittenDraft() {
+      const list = getFilteredWritten();
+      const item = list[writtenIndex];
+      if (!item) return;
+      writtenDrafts[item.id] = document.getElementById("writtenTextarea").value;
+    }
+
+    function clearWrittenDraft() {
+      const list = getFilteredWritten();
+      const item = list[writtenIndex];
+      if (!item) return;
+      writtenDrafts[item.id] = "";
+      document.getElementById("writtenTextarea").value = "";
+    }
+
+    function toggleWrittenAnswer() {
+      writtenAnswerVisible = !writtenAnswerVisible;
+      renderWritten();
+    }
+
+    function markWrittenStatus(status) {
+      const list = getFilteredWritten();
+      const item = list[writtenIndex];
+      if (!item) return;
+      writtenStatus[item.id] = status;
+      updateWrittenCounters();
+      renderWritten();
+    }
+
+    function prevWritten() {
+      if (writtenIndex > 0) {
+        writtenIndex--;
+        writtenAnswerVisible = false;
+        renderWritten();
+      }
+    }
+
+    function nextWritten() {
+      const list = getFilteredWritten();
+      if (writtenIndex < list.length - 1) {
+        writtenIndex++;
+        writtenAnswerVisible = false;
+        renderWritten();
+      }
+    }
+
+    // Start app
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
